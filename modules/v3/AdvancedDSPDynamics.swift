@@ -100,7 +100,7 @@ enum AdvancedDSPCompressor {
             let inputRDB = AdvancedDSPToolkit.linearToDecibels(detectorR, floorDB: -160)
             let reductionL = min(outputLevelDB(inputDB: inputLDB, configuration: config) - inputLDB, 0)
             let reductionR = min(outputLevelDB(inputDB: inputRDB, configuration: config) - inputRDB, 0)
-            maximumReduction = min(maximumReduction, reductionL, reductionR)
+            maximumReduction = min(maximumReduction, min(reductionL, reductionR))
             let gainL = AdvancedDSPToolkit.decibelsToLinear(reductionL) * makeup
             let gainR = AdvancedDSPToolkit.decibelsToLinear(reductionR) * makeup
 
