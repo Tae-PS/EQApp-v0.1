@@ -29,12 +29,15 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
-      - name: Extract complete EQApp source archive
+      - name: Extract verified legacy baseline archive (patches reconstruct v3.2 source)
         shell: bash
         run: |
           set -Eeuo pipefail
           ARCHIVE="$GITHUB_WORKSPACE/EQApp-iOS-complete.zip"
           test -s "$ARCHIVE"
+          ARCHIVE_BLOB_SHA="$(git hash-object "$ARCHIVE")"
+          test "$ARCHIVE_BLOB_SHA" = "0051d4d7a0c6caef4a2d6ca5af50982ee60195b0" || { echo "::error::Unexpected legacy baseline archive SHA: $ARCHIVE_BLOB_SHA"; exit 1; }
+          echo "Verified legacy baseline blob SHA: $ARCHIVE_BLOB_SHA"
           unzip -tq "$ARCHIVE"
           mkdir -p "$RUNNER_TEMP/eqapp-source"
           unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/eqapp-source"
@@ -44,7 +47,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "EQApp source: $PROJECT_DIR"
 
-      - name: Assemble audited EQApp 3.2 source baseline plus target DSP additions
+      - name: Assemble audited known-good EQApp 3.2 patch reconstruction plus target DSP additions
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -157,7 +160,7 @@ jobs:
           path: |
             EQApp-v3.3-unsigned.ipa
             EQApp-v3.3.app.zip
-            ${{ runner.temp }}/eqapp-2.3-tests.log
-            ${{ runner.temp }}/eqapp-2.3-xcodebuild.log
+            ${{ runner.temp }}/eqapp-3.3-tests.log
+            ${{ runner.temp }}/eqapp-3.3-xcodebuild.log
           if-no-files-found: error
           retention-days: 30
