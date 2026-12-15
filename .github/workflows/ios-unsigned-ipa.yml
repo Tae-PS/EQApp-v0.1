@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build-unsigned:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Checkout repository
@@ -38,6 +38,48 @@ jobs:
       - name: Generate Xcode project
         working-directory: source
         run: xcodegen generate --spec project.yml
+
+      - name: Apply Swift compatibility fixes
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("Audio/Measurement/MeasurementEngine.swift")
+          s = p.read_text()
+          m = re.search(r"^([ \\t]*(?:public )?enum MeasurementMode)([^\\n{]*)(\\s*\\{)", s, re.M)
+          if not m:
+              raise SystemExit("Could not locate MeasurementMode declaration")
+          decl = m.group(0)
+          if "Codable" not in decl:
+              if ":" in m.group(2):
+                  new_decl = m.group(1) + m.group(2) + ", Codable" + m.group(3)
+              else:
+                  new_decl = m.group(1) + ": String, Codable" + m.group(3)
+              s = s[:m.start()] + new_decl + s[m.end():]
+
+          m = re.search(r"^([ \\t]*(?:public )?struct MeasurementResult)([^\\n{]*)(\\s*\\{)", s, re.M)
+          if not m:
+              raise SystemExit("Could not locate MeasurementResult declaration")
+          decl = m.group(0)
+          if "Equatable" not in decl:
+              if ":" in m.group(2):
+                  new_decl = m.group(1) + m.group(2) + ", Equatable" + m.group(3)
+              else:
+                  new_decl = m.group(1) + ": Equatable" + m.group(3)
+              s = s[:m.start()] + new_decl + s[m.end():]
+
+          old = "let t = log(f / a.frequency) / log(b.frequency / a.frequency)"
+          new = "let t = Darwin.log(f / a.frequency) / Darwin.log(b.frequency / a.frequency)"
+          if old not in s:
+              raise SystemExit("Could not locate logarithmic interpolation expression")
+          s = s.replace(old, new, 1)
+          if "import Darwin" not in s:
+              s = "import Darwin\\n" + s
+          p.write_text(s)
+          print("Applied MeasurementMode Codable, MeasurementResult Equatable, and Darwin.log fixes.")
+          PY
 
       - name: Build unsigned iOS device archive
         working-directory: source
