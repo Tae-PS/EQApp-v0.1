@@ -50,7 +50,7 @@ enum AdvancedDSPCompressor {
             let x = over + halfKnee
             compressedOver = over + (1 / config.ratio - 1) * x * x / (2 * config.kneeDB)
         } else if over >= halfKnee {
-            compressedOver = halfKnee + (over - halfKnee) / config.ratio
+            compressedOver = over / config.ratio
         } else {
             compressedOver = over
         }
@@ -90,17 +90,22 @@ enum AdvancedDSPCompressor {
                 ? attack * state.rightEnvelope + (1 - attack) * detectorR
                 : release * state.rightEnvelope + (1 - release) * detectorR
 
-            let detector = config.stereoLinked
+            let detectorL = config.stereoLinked
                 ? max(state.leftEnvelope, state.rightEnvelope)
-                : max(state.leftEnvelope, state.rightEnvelope)
-            let inputDB = AdvancedDSPToolkit.linearToDecibels(detector, floorDB: -160)
-            let outputDB = outputLevelDB(inputDB: inputDB, configuration: config)
-            let reduction = min(outputDB - inputDB, 0)
-            maximumReduction = min(maximumReduction, reduction)
-            let gain = AdvancedDSPToolkit.decibelsToLinear(reduction) * makeup
+                : state.leftEnvelope
+            let detectorR = config.stereoLinked
+                ? detectorL
+                : state.rightEnvelope
+            let inputLDB = AdvancedDSPToolkit.linearToDecibels(detectorL, floorDB: -160)
+            let inputRDB = AdvancedDSPToolkit.linearToDecibels(detectorR, floorDB: -160)
+            let reductionL = min(outputLevelDB(inputDB: inputLDB, configuration: config) - inputLDB, 0)
+            let reductionR = min(outputLevelDB(inputDB: inputRDB, configuration: config) - inputRDB, 0)
+            maximumReduction = min(maximumReduction, reductionL, reductionR)
+            let gainL = AdvancedDSPToolkit.decibelsToLinear(reductionL) * makeup
+            let gainR = AdvancedDSPToolkit.decibelsToLinear(reductionR) * makeup
 
-            left[index] = AdvancedDSPToolkit.finite(l * gain)
-            right[index] = AdvancedDSPToolkit.finite(r * gain)
+            left[index] = AdvancedDSPToolkit.finite(l * gainL)
+            right[index] = AdvancedDSPToolkit.finite(r * gainR)
         }
 
         state.gainReductionDB = maximumReduction
