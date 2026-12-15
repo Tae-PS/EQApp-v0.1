@@ -35,4 +35,4 @@ for key, expected in [("CFBundleShortVersionString", '"3.3"'), ("CFBundleVersion
 check = plistlib.loads(extension.read_bytes())
 if check.get("CFBundleShortVersionString") != "3.3" or check.get("CFBundleVersion") != "33":
     raise SystemExit("Share Extension version metadata mismatch")
-print("EQApp release metadata set and verified: 2.3 (23), including Share Extension")
+print("EQApp release metadata set and verified: 3.3 (33), including Share Extension")
