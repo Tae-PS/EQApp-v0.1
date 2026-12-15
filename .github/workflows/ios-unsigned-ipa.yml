@@ -48,7 +48,7 @@ jobs:
 
           p = Path("Audio/Measurement/MeasurementEngine.swift")
           s = p.read_text()
-          m = re.search(r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\\s*\\{)", s, re.M)
+          m = re.search(r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\s*\{)", s, re.M)
           if not m:
               raise SystemExit("Could not locate MeasurementMode declaration")
           decl = m.group(0)
@@ -59,7 +59,7 @@ jobs:
                   new_decl = m.group(1) + ": Codable" + m.group(3)
               s = s[:m.start()] + new_decl + s[m.end():]
 
-          m = re.search(r"^([ \t]*(?:public )?struct MeasurementResult)([^\n{]*)(\\s*\\{)", s, re.M)
+          m = re.search(r"^([ \t]*(?:public )?struct MeasurementResult)([^\n{]*)(\s*\{)", s, re.M)
           if not m:
               raise SystemExit("Could not locate MeasurementResult declaration")
           decl = m.group(0)
