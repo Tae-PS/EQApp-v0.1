@@ -3,12 +3,14 @@ name: EQApp v0.2 iOS Validation
 on:
   push:
     branches: [v0.2-preparation]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: eqapp-v02-validation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-and-test:
