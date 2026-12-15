@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: eqapp-v02-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-unsigned:
     runs-on: macos-14
