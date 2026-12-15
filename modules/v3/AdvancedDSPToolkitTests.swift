@@ -62,7 +62,11 @@ final class AdvancedDSPToolkitTests: XCTestCase {
         XCTAssertEqual(collapsed.left, [0])
         XCTAssertEqual(collapsed.right, [0])
         let unchanged = AdvancedDSPToolkit.stereoWidth(left: [1, 0.5], right: [0, -0.5], width: 1)
-        XCTAssertEqual(unchanged.left, [1, 0.5], accuracy: 0.0001)
-        XCTAssertEqual(unchanged.right, [0, -0.5], accuracy: 0.0001)
+        XCTAssertEqual(unchanged.left.count, 2)
+        XCTAssertEqual(unchanged.right.count, 2)
+        for index in 0..<2 {
+            XCTAssertEqual(unchanged.left[index], [Float(1), 0.5][index], accuracy: 0.0001)
+            XCTAssertEqual(unchanged.right[index], [Float(0), -0.5][index], accuracy: 0.0001)
+        }
     }
 }
