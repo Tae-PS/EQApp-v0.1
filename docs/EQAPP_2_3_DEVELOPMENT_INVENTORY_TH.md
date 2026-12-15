@@ -1,134 +1,159 @@
-# EQApp 2.3 — Development Inventory and Integration Readiness
+# EQApp 2.3 — Development Inventory and Source Audit
 
 อัปเดต: 2026-12-15  
-Repository: `Tae-PS/EQApp-v0.1`  
+Target repository: `Tae-PS/EQApp-v0.1`  
 Development branch: `fix/eqapp-2.3-build-pipeline`  
 Pull request: #3 (Draft; ยังไม่ merge)  
+Reference repository: `Tae-PS/EQAppT`  
+Reference branch ที่ต้องตรวจต่อ: `feature/eqapp-next-3-2`  
 Release metadata target: **2.3 (build 23)**
 
-เอกสารนี้เป็นบัญชีรายการไฟล์ต้นทาง โมดูล DSP ชุดทดสอบ และสคริปต์รวมฟีเจอร์ที่เตรียมไว้สำหรับพัฒนา EQApp 2.3 โดยแยกสถานะ “มีไฟล์แล้ว”, “ถูกนำเข้าใน workflow”, “ผ่านการทดสอบเฉพาะส่วน” และ “ยังไม่เชื่อมกับระบบเสียงจริง” ออกจากกันอย่างชัดเจน
+> **Correction:** `EQApp-iOS-complete.zip` เป็น source archive รุ่นแรก/legacy baseline ไม่ใช่ source ล่าสุดของ EQApp และห้ามใช้เป็นฐานหลักของ 2.3 โดยอัตโนมัติ เอกสารฉบับนี้แก้สถานะดังกล่าวแล้ว
 
-## 1. Source of truth และฐานแอป
+## 1. Source hierarchy — แหล่งข้อมูลที่ถูกต้อง
 
-| รายการ | Path | หน้าที่ / สถานะ |
+| ลำดับ | Repository / Path | หน้าที่ / สถานะ |
 |---|---|---|
-| Complete iOS source archive | `EQApp-iOS-complete.zip` | ฐานโปรเจกต์ iOS ที่ workflow แตกไฟล์เพื่อประกอบแอป |
-| Main feature inventory | `FEATURES_TH.md` | สรุปฟังก์ชันเดิมและข้อจำกัด |
-| DSP console notes | `DSP_CONSOLE_FEATURES_TH.md` | เอกสารฟีเจอร์ DSP console |
-| Dual player architecture | `DUAL_PLAYER_ARCHITECTURE_TH.md` | เอกสารสถาปัตยกรรม player |
-| Integration roadmap | `docs/INTEGRATION_2_2_FROM_3X_TH.md` | บันทึกแนวทางรวมฐาน 2.x กับฟีเจอร์ 3.x |
-| Full audio suite roadmap | `docs/AUDIO_SUITE_220_ROADMAP_TH.md` | Roadmap ฟังก์ชันชุดเสียง |
+| 1 | `Tae-PS/EQAppT` — `feature/eqapp-next-3-2` | แหล่งอ้างอิง Source Code และฟังก์ชันรุ่นต่อยอดที่ต้อง audit ก่อนนำมารวม |
+| 2 | `Tae-PS/EQAppT` — `main` และ branches `feature/eqapp-next-3-0`, `feature/eqapp-next-3-1`, `feature/eqapp-audio-suite-200`, `feature/eqapp-ui-dsp-redesign`, `feature/stereo-graphic-eq-v2.6` | แหล่งเปรียบเทียบเพื่อแยกฟังก์ชัน/การเปลี่ยนแปลงที่มีอยู่ในแต่ละรุ่น |
+| 3 | `Tae-PS/EQApp-v0.1` — `fix/eqapp-2.3-build-pipeline` | Repository เป้าหมายสำหรับประกอบและพัฒนา release 2.3 |
+| Legacy only | `EQApp-iOS-complete.zip` ในทั้งสอง repositories | ไฟล์รุ่นแรก ใช้ตรวจ regression/เทียบประวัติเท่านั้น ไม่ใช่ source of truth ล่าสุด |
+| Supporting docs | `FEATURES_TH.md`, `DSP_CONSOLE_FEATURES_TH.md`, `DUAL_PLAYER_ARCHITECTURE_TH.md`, `docs/AUDIO_SUITE_220_ROADMAP_TH.md` | ใช้ประกอบการทำ feature inventory ไม่แทน source code |
 
-ฐานสถาปัตยกรรมที่ต้องรักษา: SwiftUI + MVVM, AVAudioEngine ที่มีอยู่เดิม, XcodeGen และ deployment target iOS 16 ตามข้อมูลโปรเจกต์ ห้ามสร้าง AVAudioEngine หรือ install audio tap เพิ่มเพื่อรองรับ Analyzer/Compressor โดยไม่จำเป็น
+### 1.1 สิ่งที่ตรวจพบจาก GitHub ณ 2026-12-15
+- `EQAppT/feature/eqapp-next-3-2` HEAD: `b7a8cb9299a4127a1a294da6e1c3ba443e093150`, commit message `ci: trigger EQApp 3.2 unsigned IPA build`, วันที่ 2026-12-15 00:34:25 UTC
+- Branch 3.2 อยู่ข้างหน้า `EQAppT/main` 174 commits; branch 3.1 อยู่ข้างหน้า 152 commits; branch 3.0 อยู่ข้างหน้า 138 commits (ผล compare ณ เวลาตรวจ)
+- Branch 3.2 tree มี Swift 110 ไฟล์ แต่ Source Code ที่เห็นจำนวนมากอยู่ใต้ `.source-review/` จึงต้องตรวจว่าเป็น source snapshot/review copy หรือถูกใช้เป็น input ใน build workflow จริง ก่อนนำมาเป็น source สำหรับ release
+- `EQApp-v0.1/fix/eqapp-2.3-build-pipeline` มี ZIP รุ่นแรก, docs, patch scripts และโมดูล DSP ที่เพิ่มใหม่ แต่ tree ที่ตรวจยังไม่แสดง source app เต็มชุดในตำแหน่ง root แบบเดียวกับ source snapshot ใน EQAppT
+- ดังนั้น **ยังไม่ถือว่าการรวม Source Code ล่าสุดจาก EQAppT เข้า EQApp-v0.1 เสร็จแล้ว** ต้องทำ source audit และนำเข้าจาก revision ที่ตรวจสอบแล้ว
 
-## 2. ฟังก์ชันเดิมที่ต้องรักษาจากฐานแอป
+## 2. Source architecture ที่ต้อง audit จาก EQAppT
+รายการ path ต่อไปนี้ยืนยันว่ามีอยู่ใน source snapshot ของ EQAppT 3.2 แต่ยังต้องตรวจการใช้งานจริง/target membership ก่อน port:
 
-รายการต่อไปนี้เป็นขอบเขตฟังก์ชันที่ระบุไว้ใน feature inventory/roadmap และต้องทำ regression check ระหว่างรวมเวอร์ชัน:
+### App / Models / Services
+- `.source-review/App/*`
+- `.source-review/Models/*`
+- `.source-review/Services/*`
+- `.source-review/Sources/*`
 
-- Music library, Files import, bookmark, queue, shuffle/repeat, previous/next และ Lock Screen controls
-- Graphic EQ หลายจำนวนแบนด์, preamp, bypass และการปรับ L/R
-- Parametric EQ, response graph และ channel targeting
-- Linear-phase FIR EQ และ latency reporting
-- AutoEq lookup/import/export และ preset management
-- Stereo preset, per-track EQ state, undo/redo
-- Dynamics / Multiband / Limiter / clipping protection ที่มีอยู่ในฐาน source
-- Loudness analysis/normalization/compensation
-- Spectrum Analyzer, RMS/Peak meters และ sleep timer
-- Share Extension และการทำงานร่วมกับ iOS
+### Audio Engine / DSP
+- `.source-review/Audio/AudioEngineManager.swift`
+- `.source-review/Audio/Analyzer/*`
+- `.source-review/Audio/DSP/BiquadMath.swift`
+- `.source-review/Audio/DSP/DynamicsCore.swift`
+- `.source-review/Audio/DSP/DynamicsMath.swift`
+- `.source-review/Audio/DSP/EffectsCore.swift`
+- `.source-review/Audio/DSP/EffectModules.swift`
+- `.source-review/Audio/DSP/LookaheadLimiterCore.swift`
+- `.source-review/Audio/DSP/MultibandSplitter.swift`
+- `.source-review/Audio/DSP/ParameterSmoother.swift`
+- `.source-review/Audio/Nodes/DynamicsKernel.swift`
+- `.source-review/Audio/Nodes/DynamicsNode.swift`
+- `.source-review/Audio/Nodes/EffectsNode.swift`
+- `.source-review/Audio/Nodes/GraphicEQNode.swift`
+- `.source-review/Audio/Nodes/ParametricEQNode.swift`
+- `.source-review/Audio/FIRConvolver.swift`
+- `.source-review/Audio/LinearPhaseEQ.swift`
+- `.source-review/Audio/LoudnessCompensation*.swift`
 
-ข้อจำกัดแพลตฟอร์ม: EQApp ประมวลผลเสียงที่ route ผ่าน AudioEngine ของตัวเองเท่านั้น เสียง YouTube WKWebView ไม่อยู่ใน DSP path และ Apple Music ที่มี DRM อาจ route เข้า AudioEngine ไม่ได้
+### UI / Tests
+- `.source-review/UI/Analyzer/*`
+- `.source-review/UI/Dynamics/*`
+- `.source-review/UI/EQ/*`
+- `.source-review/UI/Effects/*`
+- `.source-review/UI/Library/*`
+- `.source-review/UI/Player/*`
+- `.source-review/UI/Presets/*`
+- `.source-review/UI/Web/*`
+- `.source-review/Tests/*`
 
-## 3. Advanced DSP modules ที่จัดเก็บใน repository
+**ข้อควรระวัง:** การมีไฟล์ใน `.source-review` ไม่ได้พิสูจน์ว่าไฟล์เหล่านั้นเป็น source input ของ workflow ที่สร้าง IPA ต้องตรวจ `project.yml`, workflow, scripts และ archive extraction path ก่อน
 
-| Module | Source | Tests | สถานะ |
-|---|---|---|---|
-| DSP Toolkit | `modules/v3/AdvancedDSPToolkit.swift` | `modules/v3/AdvancedDSPToolkitTests.swift` | มี utilities, metrics และ safe transforms |
-| Spectral Analysis | `modules/v3/AdvancedDSPAnalysis.swift` | `modules/v3/AdvancedDSPAnalysisTests.swift` | มี frequency-domain metrics |
-| Analyzer Insights UI | `modules/v3/AdvancedDSPInsightsView.swift` | ตรวจผ่าน iOS/Xcode build ภายหลัง | เพิ่ม UI อ่านค่าจาก AnalyzerSnapshot เดิม |
-| Compressor Core | `modules/v3/AdvancedDSPDynamics.swift` | `modules/v3/AdvancedDSPDynamicsTests.swift` | DSP foundation; ยังไม่ route เข้า live AudioEngine |
+## 3. ฟังก์ชันที่ต้องเก็บรักษาและตรวจเทียบ
+ใช้ source code ของ EQAppT branch ที่ผ่าน audit เป็นหลักในการสร้างรายการจริง; ห้ามอาศัยชื่อในเอกสารเพียงอย่างเดียว
 
-### 3.1 DSP Toolkit
-- finite-value sanitation และ clamp
-- dB ↔ linear conversion
-- Peak, RMS, DC offset, crest factor, zero-crossing rate, stereo correlation
-- DC removal, peak normalization, fade in/out
-- soft clipping, mono mix, stereo width และ mid/side utilities
+- Music library, local files, online sources, queue, playback controls และ Now Playing
+- Graphic EQ, Parametric EQ, stereo L/R, channel modes และ response graph
+- FIR / Linear-phase EQ และ latency reporting
+- AutoEQ parser/catalog, preset store และ per-track settings
+- Dynamics / Compressor, Multiband, Lookahead Limiter และ Dynamics UI
+- Effects modules / DSP Console / DSP graph
+- Analyzer / FFT / Level meters / Loudness
+- Measurement / test signal generation
+- Sleep timer, Share Extension และ iOS integration
+- YouTube WebView และ source handling โดยต้องระบุข้อจำกัด routing ของเสียงอย่างถูกต้อง
 
-### 3.2 Spectral Analysis
-- dominant frequency
-- spectral centroid และ bandwidth
-- 85% spectral rolloff
-- spectral flatness และ crest
-- band level
-- spectral flux
-- spectral slope (dB/octave)
+ห้ามสร้าง AVAudioEngine, audio tap หรือ DSP path ซ้ำ หากมี implementation ที่ใช้งานได้อยู่แล้วใน source ที่เลือก
 
-### 3.3 Analyzer Insights UI
-- แสดง 8 metrics: centroid, rolloff, flatness, spectral tilt, bandwidth, spectral crest, Sub 25–80 Hz และ Presence 2–8 kHz
-- ใช้ `AnalyzerSnapshot` และ FFT spectrum ที่มีอยู่แล้ว
-- เป็น read-only diagnostics; graph เป็น display-only
-- ห้ามเพิ่ม engine, tap หรือ render-thread analysis path ใหม่
+## 4. Advanced DSP modules ที่เพิ่มใน EQApp-v0.1
+| Module | Path | สถานะ |
+|---|---|---|
+| DSP Toolkit | `modules/v3/AdvancedDSPToolkit.swift` | เพิ่มใน target branch; ต้องตรวจ overlap กับ DSP utilities ใน EQAppT |
+| Spectral Analysis | `modules/v3/AdvancedDSPAnalysis.swift` | เพิ่มใน target branch; ต้องเทียบกับ Analyzer/FFT เดิม |
+| Analyzer Insights UI | `modules/v3/AdvancedDSPInsightsView.swift` | เพิ่มใน target branch; ยังต้องตรวจ compile และ data contract |
+| Compressor Core | `modules/v3/AdvancedDSPDynamics.swift` | เพิ่มใน target branch; ยังไม่ route เข้า live AudioEngine |
 
-### 3.4 Compressor DSP Core
-- threshold, ratio, soft knee, attack, release และ makeup gain
+### 4.1 DSP Toolkit / Analysis
+Toolkit มี finite sanitation, clamp, dB/linear conversion, peak/RMS/DC/crest/correlation, DC removal, normalization, fade, soft clip, mono/stereo width และ mid/side transforms
+
+Analysis มี dominant frequency, centroid, bandwidth, 85% rolloff, flatness, spectral crest, band level, spectral flux และ spectral slope
+
+ก่อนรวม ต้องตรวจว่าฟังก์ชันเหล่านี้ซ้ำกับ `BiquadMath`, `DynamicsMath`, `FFTAnalyzer`, `LevelMeter` หรือ utilities ใน EQAppT หรือไม่ และเลือก implementation เดียวที่เหมาะสม
+
+### 4.2 Analyzer Insights UI
+- แสดง centroid, rolloff, flatness, spectral tilt, bandwidth, spectral crest, Sub energy และ Presence energy
+- ออกแบบให้ใช้ snapshot/FFT ที่มีอยู่แล้ว
+- ต้องตรวจชื่อ type และ data contract กับ Analyzer ของ source revision ที่เลือก
+- ห้ามติดตั้ง tap/engine เพิ่ม
+
+### 4.3 Compressor DSP Core
+- threshold, ratio, soft knee, attack, release, makeup gain
 - stereo-linked และ independent L/R detector
-- เก็บ detector state ต่อเนื่องข้าม audio blocks
-- sanitize configuration หนึ่งครั้งต่อ block
-- มี finite sample sanitation
-- **ยังไม่เชื่อม live AudioEngine, ยังไม่มี active controls หรือ live gain-reduction meter**
-- ใช้ array-based block API ในขณะนี้ ต้องประเมินการต่อกับ render callback จริง, allocation และ real-time safety ก่อนใช้งานจริง
+- เก็บ detector state ต่อเนื่องข้าม blocks
+- sanitize configuration ต่อ block
+- ยังไม่เชื่อม live AudioEngine และยังไม่มี live controls / gain-reduction meter
+- array-based API ต้องประเมิน allocation และ real-time safety ก่อนเชื่อม render callback
 
-## 4. Integration scripts และลำดับ workflow
+## 5. Target repository integration pipeline
+Repository เป้าหมาย: `Tae-PS/EQApp-v0.1`, branch `fix/eqapp-2.3-build-pipeline`
 
-ไฟล์สคริปต์อยู่ใน `scripts/`:
+มี patch scripts v22–v38, release metadata script และ workflow สำหรับสร้าง Unsigned IPA อย่างไรก็ตาม workflow ที่แตก ZIP รุ่นแรกแล้ว apply patches เป็น pipeline เดิมที่ต้องปรับหลังเลือก source revision ใหม่ ไม่ควรถือว่าการรัน patch บน ZIP รุ่นแรกจะได้ source ล่าสุดโดยอัตโนมัติ
 
-- `patch_v22.py`, `patch_v23.py`, `patch_v24.py`, `patch_v25.py`, `patch_v26.py`
-- `patch_share_extension.py`
-- `patch_xcode_compat.py`
-- `patch_v28.py` ถึง `patch_v38.py`
-- `set_release_version.py`
+ก่อน build:
+1. Pin source revision ที่เลือกจาก EQAppT ด้วย commit SHA
+2. ตรวจว่า `.source-review` เป็น source snapshot จริงหรือไม่ และหา build input ที่ authoritative
+3. เปรียบเทียบ file manifest และ source diff ของทุก branch ที่เกี่ยวข้อง
+4. สร้าง source bundle ที่ตรวจสอบย้อนกลับได้ แล้วนำเข้า target branch
+5. รวม patch ใหม่เฉพาะที่ไม่ซ้ำกับ source และรักษา regression tests
+6. ปรับ workflow ให้ build จาก source bundle/revision ที่ pin แล้ว ไม่ใช้ legacy ZIP เป็นฐานหลัก
+7. ตรวจ XcodeGen target membership, Share Extension, deployment target และ bundle identifiers
+8. รัน iOS Simulator tests, unsigned archive, IPA package verification และ upload artifacts
 
-Workflow: `.github/workflows/eqapp-2.2-integrated.yml` (ชื่อ workflow ภายในถูกปรับเป็น EQApp 2.3 Integrated Unsigned IPA)
-
-ลำดับปัจจุบัน:
-1. checkout source branch และติดตั้ง XcodeGen บน macOS runner
-2. ตรวจและแตก `EQApp-iOS-complete.zip`
-3. เรียก patch scripts ตามลำดับที่ประกาศไว้ โดยแต่ละ patch ต้องถูกเรียกครั้งเดียว
-4. ตั้ง app และ Share Extension metadata เป็น 2.3 / build 23
-5. ตรวจว่ามี DSP sources และ tests ที่จำเป็น
-6. สร้าง Xcode project ด้วย XcodeGen
-7. รัน iOS Simulator unit tests
-8. สร้าง unsigned iOS device archive
-9. package และตรวจ unsigned IPA, bundle ID, version/build และ embedded Share Extension
-10. upload IPA, app bundle และ build logs เป็น Actions artifacts
-
-## 5. ผลตรวจสอบที่มีหลักฐาน
-
-- Advanced DSP Toolkit/Analysis: เคยผ่าน Swift 6.2 Linux type-check และชุดทดสอบเฉพาะโมดูล 19 tests ผ่านใน local Swift Package harness
-- Compressor: 11/11 tests ผ่านใน local Swift 6.2 Linux Swift Package harness
-- ข้อจำกัดของ compressor test harness: production compressor source ถูกตรวจเทียบกับ utility interface แบบ compatible stub ใน harness; ไม่ใช่การทดสอบ iOS app integration
-- Workflow และ release metadata: ตรวจสอบ source-level patch order และค่า 2.3 (23)
-- **ยังไม่มีหลักฐานยืนยัน Xcode project build, iOS Simulator tests, device archive หรือ IPA สำเร็จ**
+## 6. ผลตรวจสอบที่มีหลักฐาน
+- EQApp-v0.1 branch มี DSP modules และ patch scripts ตาม tree ที่ตรวจ
+- EQAppT branch 3.2 มี source-review snapshot 110 Swift files; source build authority ยังต้องยืนยัน
+- Advanced DSP Toolkit/Analysis เคยผ่าน Swift 6.2 Linux type-check และ 19 module tests ใน local Swift Package harness
+- Compressor เคยผ่าน 11/11 tests ใน local Swift 6.2 Linux harness โดยใช้ compatible utility stub; ไม่ใช่ iOS integration test
+- ยังไม่มีหลักฐานยืนยัน Xcode build, iOS Simulator tests, device archive หรือ IPA สำเร็จสำหรับ target 2.3
 - SwiftUI Analyzer view ยังต้องผ่าน Xcode/iOS SDK compile และ device verification
 
-## 6. งานที่ยังต้องทำก่อนเรียกว่า EQApp 2.3 พร้อม Release
+## 7. งานถัดไปก่อนเรียกว่า EQApp 2.3 พร้อม Release
+1. Audit EQAppT 3.2 source tree และ workflow เพื่อยืนยัน build source ที่แท้จริง
+2. ตรวจ commit/file differences ระหว่าง 3.0, 3.1, 3.2, audio-suite และ UI redesign branches
+3. สร้าง canonical manifest ของ source, assets, project config, tests และ extensions
+4. เปรียบเทียบ source ล่าสุดกับ legacy ZIP เพื่อแยกไฟล์ใหม่/เปลี่ยน/ถูกลบ
+5. นำ source ที่ผ่าน audit เข้าสู่ EQApp-v0.1 โดยไม่สูญเสียฟังก์ชัน 2.2 และไม่สร้าง DSP ซ้ำ
+6. ตรวจ AudioEngine/DynamicsNode และรวม Compressor เฉพาะเมื่อมีเหตุผลทาง DSP และ real-time safety
+7. ตรวจ target membership และ run iOS Simulator tests / unsigned device archive / IPA validation
+8. ทดสอบ playback, EQ L/R, presets, channel matrix, analyzer, CPU, memory, latency, glitches, clipping และ numerical stability
+9. ตรวจข้อจำกัด YouTube WebView, DRM และ system-wide EQ ให้สื่อสารตรงกับความสามารถจริง
 
-1. ตรวจ source archive ที่แตกออกมาและทำ source-level audit ของ AudioEngine/DynamicsNode/processing graph จริง
-2. เปรียบเทียบฟังก์ชันฐาน 2.2 กับ patch ทุกตัว เพื่อป้องกันไฟล์หรือฟังก์ชันตกหล่น/ซ้ำ
-3. เชื่อม Compressor เข้ากับ existing AudioEngine path โดยไม่สร้าง engine/tap ใหม่ และไม่ allocate ใน render callback
-4. เพิ่ม live controls และ gain-reduction meter หลังยืนยัน routing และ real-time safety เท่านั้น
-5. ตรวจ target membership ของ XcodeGen รวม Share Extension
-6. รัน iOS Simulator tests, unsigned device archive และ IPA verification บน macOS runner
-7. ทดสอบ playback, EQ L/R, presets, channel matrix, analyzer, CPU, memory, latency, glitches, clipping และ numerical stability บนอุปกรณ์จริง
-8. ตรวจว่า YouTube/DRM/system-wide EQ ไม่ถูกสื่อสารเกินความสามารถจริงของแอป
-
-## 7. Release guardrails
-
-- ทำงานบน `fix/eqapp-2.3-build-pipeline` และ PR #3 เท่านั้นในระยะนี้
+## 8. Release guardrails
+- ทำงานบน `fix/eqapp-2.3-build-pipeline` และ PR #3 เท่านั้น
 - ห้าม merge เข้า `main` จนกว่าจะได้รับคำสั่งชัดเจน
-- อย่าระบุว่า Compressor, Multiband หรือ Limiter ใช้งานจริงได้จาก UI จนกว่าจะตรวจ signal routing
-- อย่าระบุว่า build/IPA ผ่านหากไม่มี successful GitHub Actions run และ artifact ที่ตรวจสอบได้
-- เป้าหมาย package คือ unsigned IPA; ต้องมี signing/install step ที่เข้ากันได้ก่อนติดตั้งลง iPhone
+- อย่าอ้างว่า Compressor/Multiband/Limiter ใช้งานจริงได้จาก UI จนกว่าจะตรวจ signal routing
+- อย่าอ้างว่า build/IPA ผ่านหากไม่มี successful GitHub Actions run และ artifact ที่ตรวจสอบได้
+- เป้าหมาย package คือ unsigned IPA; การติดตั้งบน iPhone ยังต้องมี signing/install path ที่รองรับ
 
 ---
-เอกสารนี้เป็น inventory และ integration checklist ไม่ใช่การรับรองว่าเวอร์ชัน 2.3 ผ่าน release validation แล้ว
+เอกสารนี้เป็น source audit inventory และ integration checklist ไม่ใช่การรับรองว่า EQApp 2.3 ผ่าน release validation แล้ว
