@@ -1,6 +1,8 @@
 name: EQApp v0.2 Unsigned IPA
 
 on:
+  push:
+    branches: [v0.2-preparation]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,6 @@ jobs:
           mkdir -p source
           unzip -q EQApp-iOS-complete.zip -d source
           test -f source/project.yml
-          echo "Source root: source"
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
