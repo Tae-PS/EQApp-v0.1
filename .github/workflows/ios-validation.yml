@@ -1,8 +1,7 @@
 name: EQApp v0.2 iOS Validation
 
 on:
-  push:
-    branches: [v0.2-preparation]
+  # Temporarily paused on push to prioritize unsigned IPA builds.
   workflow_dispatch:
 
 permissions:
