@@ -55,7 +55,7 @@ struct AdvancedDSPInsightsView: View {
                 Label("SPECTRAL INSIGHTS", systemImage: "waveform.path.ecg")
                     .font(.caption.bold())
                 Spacer()
-                Text("LIVE FFT").font(.system(size: 9, weight: .bold, design: .monospaced))
+                Text("LIVE FFT").font(.caption2.monospaced().weight(.bold))
                     .foregroundStyle(.secondary)
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -89,7 +89,7 @@ struct AdvancedDSPInsightsView: View {
 
     private func metric(_ title: String, value: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 9, weight: .bold, design: .rounded))
+            Text(title).font(.caption2.weight(.bold))
                 .foregroundStyle(.secondary)
             Text(value).font(.system(.subheadline, design: .monospaced).bold())
                 .lineLimit(1).minimumScaleFactor(0.75)
