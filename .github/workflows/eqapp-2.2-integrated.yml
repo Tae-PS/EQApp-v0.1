@@ -2,7 +2,7 @@ name: EQApp 2.3 Integrated Unsigned IPA
 
 on:
   push:
-    branches: [main, integration/eqapp-2.3-from-3x, fix/eqapp-2.3-build-pipeline]
+    branches: [main, integration/eqapp-2.2-from-3x, fix/eqapp-2.3-build-pipeline]
   workflow_dispatch:
 
 permissions:
