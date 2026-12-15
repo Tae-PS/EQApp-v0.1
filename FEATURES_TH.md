@@ -64,5 +64,7 @@
 - Added a stateful block-compressor core with configurable threshold, ratio, soft knee, attack, release, and makeup gain.
 - Supports linked stereo detection and independent left/right detection; preserves detector state between blocks and avoids per-block buffer allocation.
 - Includes finite-value sanitation and parameter clamping.
+- Sanitizes configuration once per audio block rather than repeating parameter validation for every sample.
+- Preserves detector continuity when a render block is split into smaller blocks.
 - The module is staged into the Xcode source tree by `scripts/patch_v38.py` and covered by dedicated XCTest cases.
 - **Integration status:** DSP module groundwork only. It is not yet connected to the live AudioEngine signal chain or exposed as active controls. Live routing, gain-reduction metering, CPU/latency profiling, and listening tests remain required before calling this feature available.
