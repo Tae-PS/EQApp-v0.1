@@ -45,7 +45,7 @@ final class AdvancedDSPDynamicsTests: XCTestCase {
 
     func testUnlinkedStereoUsesIndependentChannelGain() {
         var left: [Float] = [0.8, 0.8, 0.8, 0.8]
-        var right: [Float] = [0.08, 0.08, 0.08, 0.08]
+        var right: [Float] = [0.01, 0.01, 0.01, 0.01]
         var state = AdvancedDSPCompressorState()
         let config = AdvancedDSPCompressorConfiguration(
             thresholdDB: -24, ratio: 4, kneeDB: 0,
@@ -57,7 +57,7 @@ final class AdvancedDSPDynamicsTests: XCTestCase {
             configuration: config, state: &state
         )
         XCTAssertLessThan(left[3], 0.8)
-        XCTAssertEqual(right[3], 0.08, accuracy: 0.001)
+        XCTAssertEqual(right[3], 0.01, accuracy: 0.001)
     }
 
     func testInvalidSampleRateDoesNotMutateBuffers() {
