@@ -107,7 +107,7 @@ enum AdvancedDSPToolkit {
         }
     }
 
-    /// Smooth bounded saturation. A drive of 1 is a near-transparent soft knee.
+    /// Normalized tanh saturation with a hard full-scale output ceiling.
     static func softClip(_ samples: [Float], drive: Float = 1) -> [Float] {
         let amount = max(abs(finite(drive, fallback: 1)), 0.01)
         let normalizer = tanh(amount)
