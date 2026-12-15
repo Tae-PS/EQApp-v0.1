@@ -87,6 +87,50 @@ final class AdvancedDSPDynamicsTests: XCTestCase {
         XCTAssertTrue(right.allSatisfy(\.isFinite))
     }
 
+    func testDetectorStateIsContinuousAcrossBlocks() {
+        let input = (0..<64).map { _ in Float(0.7) }
+        var fullLeft = input, fullRight = input
+        var splitLeft = input, splitRight = input
+        var fullState = AdvancedDSPCompressorState()
+        var splitState = AdvancedDSPCompressorState()
+        let config = AdvancedDSPCompressorConfiguration(
+            thresholdDB: -24, ratio: 4, kneeDB: 3,
+            attackMilliseconds: 2, releaseMilliseconds: 80
+        )
+        _ = AdvancedDSPCompressor.process(left: &fullLeft, right: &fullRight,
+            sampleRate: 48_000, configuration: config, state: &fullState)
+        var firstL = Array(splitLeft[0..<32]), firstR = Array(splitRight[0..<32])
+        _ = AdvancedDSPCompressor.process(left: &firstL, right: &firstR,
+            sampleRate: 48_000, configuration: config, state: &splitState)
+        var secondL = Array(splitLeft[32..<64]), secondR = Array(splitRight[32..<64])
+        _ = AdvancedDSPCompressor.process(left: &secondL, right: &secondR,
+            sampleRate: 48_000, configuration: config, state: &splitState)
+        XCTAssertEqual(fullLeft, firstL + secondL)
+        XCTAssertEqual(fullRight, firstR + secondR)
+    }
+
+    func testSilenceDoesNotCreateGainReduction() {
+        var left = [Float](repeating: 0, count: 32)
+        var right = left
+        var state = AdvancedDSPCompressorState()
+        _ = AdvancedDSPCompressor.process(left: &left, right: &right,
+            sampleRate: 48_000, configuration: .init(), state: &state)
+        XCTAssertEqual(state.gainReductionDB, 0)
+        XCTAssertTrue(left.allSatisfy { $0 == 0 })
+        XCTAssertTrue(right.allSatisfy { $0 == 0 })
+    }
+
+    func testMismatchedBuffersProcessOnlySharedFrames() {
+        var left: [Float] = [0.2, 0.3, 0.4]
+        var right: [Float] = [0.2, 0.3]
+        var state = AdvancedDSPCompressorState()
+        let count = AdvancedDSPCompressor.process(left: &left, right: &right,
+            sampleRate: 48_000, configuration: .init(), state: &state)
+        XCTAssertEqual(count, 2)
+        XCTAssertEqual(left.count, 3)
+        XCTAssertEqual(left[2], 0.4)
+    }
+
     func testConfigurationIsClamped() {
         let config = AdvancedDSPCompressorConfiguration(
             thresholdDB: -200, ratio: 100, kneeDB: 100,
