@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: eqapp-v02-unsigned-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-unsigned:
@@ -38,6 +38,29 @@ jobs:
       - name: Generate Xcode project
         working-directory: source
         run: xcodegen generate --spec project.yml
+
+      - name: Preflight source and compatibility patch
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test -f Audio/Measurement/MeasurementEngine.swift
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("Audio/Measurement/MeasurementEngine.swift")
+          s = p.read_text()
+          checks = {
+              "MeasurementMode": r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\s*\{)",
+              "MeasurementResult": r"^([ \t]*(?:public )?struct MeasurementResult)([^\n{]*)(\s*\{)",
+          }
+          for name, pattern in checks.items():
+              if not re.search(pattern, s, re.M):
+                  raise SystemExit(f"Preflight failed: {name} declaration not found")
+          if "let t = log(f / a.frequency) / log(b.frequency / a.frequency)" not in s:
+              raise SystemExit("Preflight failed: expected interpolation expression not found")
+          print("Preflight passed: source path, declarations, and interpolation expression found.")
+          PY
 
       - name: Apply Swift compatibility fixes
         working-directory: source
