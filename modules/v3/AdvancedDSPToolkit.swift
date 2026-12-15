@@ -111,7 +111,7 @@ enum AdvancedDSPToolkit {
     static func softClip(_ samples: [Float], drive: Float = 1) -> [Float] {
         let amount = max(abs(finite(drive, fallback: 1)), 0.01)
         let normalizer = tanh(amount)
-        return samples.map { tanh(finite($0) * amount) / normalizer }
+        return samples.map { min(max(tanh(finite($0) * amount) / normalizer, -1), 1) }
     }
 
     static func monoMix(left: [Float], right: [Float]) -> [Float] {
