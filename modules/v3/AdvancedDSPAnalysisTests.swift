@@ -33,6 +33,14 @@ final class AdvancedDSPAnalysisTests: XCTestCase {
         XCTAssertEqual(AdvancedDSPAnalysis.spectralCrestDB(magnitudes: [0, 0, 1, 0]) ?? 0, 6.0206, accuracy: 0.01)
     }
 
+    func testBandEnergyAndBandwidthRemainFinite() {
+        let bandwidth = AdvancedDSPAnalysis.spectralBandwidth(frequencies: [100, 300, 500], magnitudes: [1, 1, 1])
+        XCTAssertNotNil(bandwidth)
+        let sub = AdvancedDSPAnalysis.bandLevelDB(frequencies: [25, 50, 80, 100], magnitudes: [1, 1, 1, 1],
+                                                  lowerHz: 25, upperHz: 80)
+        XCTAssertEqual(sub ?? -999, 0, accuracy: 0.001)
+    }
+
     func testSpectralFluxOnlyCountsPositiveChange() {
         XCTAssertEqual(AdvancedDSPAnalysis.spectralFlux(previous: [1, 1], current: [0, 0]), 0, accuracy: 0.0001)
         XCTAssertEqual(AdvancedDSPAnalysis.spectralFlux(previous: [0, 0], current: [3, 4]), 5, accuracy: 0.0001)
