@@ -90,14 +90,14 @@ enum AdvancedDSPCompressor {
                 ? attack * state.rightEnvelope + (1 - attack) * detectorR
                 : release * state.rightEnvelope + (1 - release) * detectorR
 
-            let detectorL = config.stereoLinked
+            let gainDetectorL = config.stereoLinked
                 ? max(state.leftEnvelope, state.rightEnvelope)
                 : state.leftEnvelope
-            let detectorR = config.stereoLinked
-                ? detectorL
+            let gainDetectorR = config.stereoLinked
+                ? gainDetectorL
                 : state.rightEnvelope
-            let inputLDB = AdvancedDSPToolkit.linearToDecibels(detectorL, floorDB: -160)
-            let inputRDB = AdvancedDSPToolkit.linearToDecibels(detectorR, floorDB: -160)
+            let inputLDB = AdvancedDSPToolkit.linearToDecibels(gainDetectorL, floorDB: -160)
+            let inputRDB = AdvancedDSPToolkit.linearToDecibels(gainDetectorR, floorDB: -160)
             let reductionL = min(outputLevelDB(inputDB: inputLDB, configuration: config) - inputLDB, 0)
             let reductionR = min(outputLevelDB(inputDB: inputRDB, configuration: config) - inputRDB, 0)
             maximumReduction = min(maximumReduction, min(reductionL, reductionR))
