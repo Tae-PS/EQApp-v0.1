@@ -1,0 +1,164 @@
+name: EQApp v0.2 Unsigned IPA
+
+on:
+  push:
+    branches: [v0.2-preparation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eqapp-v02-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-unsigned:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack source archive
+        run: |
+          test -f EQApp-iOS-complete.zip
+          mkdir -p source
+          unzip -q EQApp-iOS-complete.zip -d source
+          test -f source/project.yml
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: source
+        run: xcodegen generate --spec project.yml
+
+      - name: Preflight source and compatibility patch
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test -f Audio/Measurement/MeasurementEngine.swift
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("Audio/Measurement/MeasurementEngine.swift")
+          s = p.read_text()
+          checks = {
+              "MeasurementMode": r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\s*\{)",
+              "MeasurementResult": r"^([ \t]*(?:public )?struct MeasurementResult)([^\n{]*)(\s*\{)",
+          }
+          for name, pattern in checks.items():
+              if not re.search(pattern, s, re.M):
+                  raise SystemExit(f"Preflight failed: {name} declaration not found")
+          if "let t = log(f / a.frequency) / log(b.frequency / a.frequency)" not in s:
+              raise SystemExit("Preflight failed: expected interpolation expression not found")
+          print("Preflight passed: source path, declarations, and interpolation expression found.")
+          PY
+
+      - name: Apply Swift compatibility fixes
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("Audio/Measurement/MeasurementEngine.swift")
+          s = p.read_text()
+          m = re.search(r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\s*\{)", s, re.M)
+          if not m:
+              raise SystemExit("Could not locate MeasurementMode declaration")
+          decl = m.group(0)
+          if "Codable" not in decl:
+              if ":" in m.group(2):
+                  new_decl = m.group(1) + m.group(2) + ", Codable" + m.group(3)
+              else:
+                  new_decl = m.group(1) + ": Codable" + m.group(3)
+              s = s[:m.start()] + new_decl + s[m.end():]
+
+          m = re.search(r"^([ \t]*(?:public )?enum MeasurementMode)([^\n{]*)(\s*\{)", s, re.M)
+          decl = m.group(0)
+          if "Equatable" not in decl:
+              if ":" in m.group(2):
+                  new_decl = m.group(1) + m.group(2) + ", Equatable" + m.group(3)
+              else:
+                  new_decl = m.group(1) + ": Equatable" + m.group(3)
+              s = s[:m.start()] + new_decl + s[m.end():]
+
+          m = re.search(r"^([ \t]*(?:public )?struct MeasurementResult)([^\n{]*)(\s*\{)", s, re.M)
+          if not m:
+              raise SystemExit("Could not locate MeasurementResult declaration")
+          decl = m.group(0)
+          if "Equatable" not in decl:
+              if ":" in m.group(2):
+                  new_decl = m.group(1) + m.group(2) + ", Equatable" + m.group(3)
+              else:
+                  new_decl = m.group(1) + ": Equatable" + m.group(3)
+              s = s[:m.start()] + new_decl + s[m.end():]
+
+          old = "let t = log(f / a.frequency) / log(b.frequency / a.frequency)"
+          new = "let t = Darwin.log(f / a.frequency) / Darwin.log(b.frequency / a.frequency)"
+          if old not in s:
+              raise SystemExit("Could not locate logarithmic interpolation expression")
+          s = s.replace(old, new, 1)
+          if "import Darwin" not in s:
+              s = "import Darwin\n" + s
+          p.write_text(s)
+          print("Applied MeasurementMode Codable, MeasurementResult Equatable, and Darwin.log fixes.")
+          PY
+
+      - name: Build unsigned iOS device archive
+        working-directory: source
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project EQApp.xcodeproj \
+            -scheme EQApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$GITHUB_WORKSPACE/source/build/EQApp.xcarchive" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            archive
+
+      - name: Export unsigned .app and package .ipa
+        working-directory: source
+        run: |
+          set -euo pipefail
+          APP_PATH="build/EQApp.xcarchive/Products/Applications/EQApp.app"
+          test -d "$APP_PATH"
+          mkdir -p build/export build/unsigned/Payload
+          ditto "$APP_PATH" build/export/EQApp.app
+          ditto "$APP_PATH" build/unsigned/Payload/EQApp.app
+          cd build/unsigned
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload EQApp-v0.2.0-unsigned.ipa
+          rm -rf Payload
+          cd ../..
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' build/export/EQApp.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/export/EQApp.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/export/EQApp.app/Info.plist || true
+          ditto -c -k --sequesterRsrc --keepParent build/export/EQApp.app build/export/EQApp-v0.2.0.app.zip
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: EQApp-v0.2.0-unsigned-IPA
+          path: source/build/unsigned/EQApp-v0.2.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload exported app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: EQApp-v0.2.0-app-bundle
+          path: source/build/export/EQApp-v0.2.0.app.zip
+          if-no-files-found: error
+          retention-days: 30
