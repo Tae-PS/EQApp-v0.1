@@ -41,7 +41,14 @@ enum AdvancedDSPCompressor {
     /// Static soft-knee curve. Input and output are dBFS; output is never above input
     /// when makeup gain is zero and ratio is >= 1.
     static func outputLevelDB(inputDB: Float, configuration: AdvancedDSPCompressorConfiguration) -> Float {
-        let config = configuration.sanitized()
+        outputLevelDB(inputDB: inputDB, sanitizedConfiguration: configuration.sanitized())
+    }
+
+    /// Internal fast path: configuration is sanitized once before entering the sample loop.
+    private static func outputLevelDB(
+        inputDB: Float,
+        sanitizedConfiguration config: AdvancedDSPCompressorConfiguration
+    ) -> Float {
         let input = AdvancedDSPToolkit.clamp(inputDB, -160...24)
         let over = input - config.thresholdDB
         let halfKnee = config.kneeDB * 0.5
@@ -98,8 +105,8 @@ enum AdvancedDSPCompressor {
                 : state.rightEnvelope
             let inputLDB = AdvancedDSPToolkit.linearToDecibels(gainDetectorL, floorDB: -160)
             let inputRDB = AdvancedDSPToolkit.linearToDecibels(gainDetectorR, floorDB: -160)
-            let reductionL = min(outputLevelDB(inputDB: inputLDB, configuration: config) - inputLDB, 0)
-            let reductionR = min(outputLevelDB(inputDB: inputRDB, configuration: config) - inputRDB, 0)
+            let reductionL = min(outputLevelDB(inputDB: inputLDB, sanitizedConfiguration: config) - inputLDB, 0)
+            let reductionR = min(outputLevelDB(inputDB: inputRDB, sanitizedConfiguration: config) - inputRDB, 0)
             maximumReduction = min(maximumReduction, min(reductionL, reductionR))
             let gainL = AdvancedDSPToolkit.decibelsToLinear(reductionL) * makeup
             let gainR = AdvancedDSPToolkit.decibelsToLinear(reductionR) * makeup
