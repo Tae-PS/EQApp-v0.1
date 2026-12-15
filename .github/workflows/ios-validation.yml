@@ -54,7 +54,7 @@ jobs:
         working-directory: source
         run: |
           set -o pipefail
-          DEVICE_ID="$(xcrun simctl list devices available | sed -nE 's/.*\\(([0-9A-F-]{36})\\).*/\\1/p' | head -n 1)"
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           test -n "$DEVICE_ID"
           xcodebuild \
             -project EQApp.xcodeproj \
