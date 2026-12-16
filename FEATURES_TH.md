@@ -58,3 +58,13 @@
 ## v2.6 — Stereo Graphic EQ\n- Bank A = Left (L), Bank B = Right (R)\n- Graphic EQ ใช้ channel-aware DSP kernel ไม่ต่อ AVAudioUnitEQ แบบ stereo-linked สี่ชุด\n- Linear-phase Parametric EQ ยังคงให้ Graphic EQ ทำงานใน minimum-phase path\n- Stereo preset schema v1 รองรับ Gain/Mute L/R และ Preamp; ยังต้องทดสอบ import/export และ migration บนอุปกรณ์จริง\n\n## CI
 - `ios-validation.yml`: Build สำหรับ iOS Simulator โดยไม่ต้อง Signing
 - `ios-adhoc.yml`: Build Ad Hoc IPA (ต้องตั้งค่า secrets ให้ครบ)
+
+
+## 2.3+ — Professional Dynamics DSP foundation (in development)
+- Added a stateful block-compressor core with configurable threshold, ratio, soft knee, attack, release, and makeup gain.
+- Supports linked stereo detection and independent left/right detection; preserves detector state between blocks and avoids per-block buffer allocation.
+- Includes finite-value sanitation and parameter clamping.
+- Sanitizes configuration once per audio block rather than repeating parameter validation for every sample.
+- Preserves detector continuity when a render block is split into smaller blocks.
+- The module is staged into the Xcode source tree by `scripts/patch_v38.py` and covered by dedicated XCTest cases.
+- **Integration status:** DSP module groundwork only. It is not yet connected to the live AudioEngine signal chain or exposed as active controls. Live routing, gain-reduction metering, CPU/latency profiling, and listening tests remain required before calling this feature available.

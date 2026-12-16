@@ -8,10 +8,11 @@ files = {
     root / "modules/v3/AdvancedDSPToolkitTests.swift": project / "Tests/AdvancedDSPToolkitTests.swift",
     root / "modules/v3/AdvancedDSPAnalysis.swift": project / "Audio/AdvancedDSPAnalysis.swift",
     root / "modules/v3/AdvancedDSPAnalysisTests.swift": project / "Tests/AdvancedDSPAnalysisTests.swift",
+    root / "modules/v3/AdvancedDSPInsightsView.swift": project / "UI/Analyzer/AdvancedDSPInsightsView.swift",
 }
 for source, destination in files.items():
     if not source.is_file():
         raise SystemExit(f"Missing v3 source: {source}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, destination)
-print("EQApp v3 advanced DSP toolkit installed (100+ deterministic operations)")
+print("EQApp v3 DSP toolkit, spectral analysis, tests, and Analyzer insights installed")
