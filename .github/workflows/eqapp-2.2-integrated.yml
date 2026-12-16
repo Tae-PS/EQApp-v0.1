@@ -15,7 +15,8 @@ concurrency:
 jobs:
   build-unsigned:
     name: Integrate EQAppT 3.2 and target DSP additions; build EQApp 3.3
-    runs-on: macos-15
+    # Use GitHub's generic hosted macOS label to avoid pinning the job to one image label.
+    runs-on: macos-latest
     timeout-minutes: 180
     steps:
       - name: Checkout integration branch
